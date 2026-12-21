@@ -6,8 +6,66 @@ import com.cgvsu.math.Vector3f;
 import com.cgvsu.math.Vector4f;
 
 public class GraphicConveyor {
-    public static Matrix4f rotateScaleTranslate() {
-        return Matrix4f.identity();
+    public static Matrix4f scale(Vector3f scale) {
+        return new Matrix4f(new float[][]{
+                {scale.x, 0, 0, 0},
+                {0, scale.y, 0, 0},
+                {0, 0, scale.z, 0},
+                {0, 0, 0, 1}
+        });
+    }
+
+    public static Matrix4f rotateX(float angle) {
+        double radians = Math.toRadians(angle);
+        float c = (float) Math.cos(radians);
+        float s = (float) Math.sin(radians);
+        return new Matrix4f(new float[][]{
+                {1, 0, 0, 0},
+                {0, c, -s, 0},
+                {0, s, c, 0},
+                {0, 0, 0, 1}
+        });
+    }
+
+    public static Matrix4f rotateY(float angle) {
+        double radians = Math.toRadians(angle);
+        float c = (float) Math.cos(radians);
+        float s = (float) Math.sin(radians);
+        return new Matrix4f(new float[][]{
+                {c, 0, s, 0},
+                {0, 1, 0, 0},
+                {-s, 0, c, 0},
+                {0, 0, 0, 1}
+        });
+    }
+
+    public static Matrix4f rotateZ(float angle) {
+        double radians = Math.toRadians(angle);
+        float c = (float) Math.cos(radians);
+        float s = (float) Math.sin(radians);
+        return new Matrix4f(new float[][]{
+                {c, -s, 0, 0},
+                {s, c, 0, 0},
+                {0, 0, 1, 0},
+                {0, 0, 0, 1}
+        });
+    }
+
+    public static Matrix4f translate(Vector3f translation) {
+        return new Matrix4f(new float[][]{
+                {1, 0, 0, translation.x},
+                {0, 1, 0, translation.y},
+                {0, 0, 1, translation.z},
+                {0, 0, 0, 1}
+        });
+    }
+
+    public static Matrix4f rotateScaleTranslate(Vector3f rotation, Vector3f scale, Vector3f translation) {
+        return translate(translation)
+                .multiply(rotateZ(rotation.z))
+                .multiply(rotateY(rotation.y))
+                .multiply(rotateX(rotation.x))
+                .multiply(scale(scale));
     }
 
     public static Matrix4f lookAt(Vector3f eye, Vector3f target) {
