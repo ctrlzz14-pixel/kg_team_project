@@ -42,16 +42,22 @@ public class GuiController {
             new Vector3f(0, 0, 0),
             1.0F, 1, 0.01F, 100);
     private Timeline timeline;
+    private double lastMouseX;
+    private double lastMouseY;
 
     @FXML
     private void initialize() {
         anchorPane.prefWidthProperty().addListener((ov, oldValue, newValue) -> canvas.setWidth(newValue.doubleValue()));
         anchorPane.prefHeightProperty().addListener((ov, oldValue, newValue) -> canvas.setHeight(newValue.doubleValue()));
+        initializeMouseControl();
         timeline = new Timeline();
         timeline.setCycleCount(Animation.INDEFINITE);
         KeyFrame frame = new KeyFrame(Duration.millis(15), event -> {
             double width = canvas.getWidth();
             double height = canvas.getHeight();
+            if (width <= 0 || height <= 0) {
+                return;
+            }
             canvas.getGraphicsContext2D().clearRect(0, 0, width, height);
             camera.setAspectRatio((float) (width / height));
             if (mesh != null) {
@@ -60,6 +66,28 @@ public class GuiController {
         });
         timeline.getKeyFrames().add(frame);
         timeline.play();
+    }
+
+    private void initializeMouseControl() {
+        canvas.setOnMousePressed(event -> {
+            lastMouseX = event.getX();
+            lastMouseY = event.getY();
+        });
+        canvas.setOnMouseDragged(event -> {
+            double dx = event.getX() - lastMouseX;
+            double dy = event.getY() - lastMouseY;
+            if (event.isPrimaryButtonDown()) {
+                camera.rotate(dx, dy);
+            } else if (event.isSecondaryButtonDown()) {
+                camera.pan(dx, dy, canvas.getHeight());
+            }
+            lastMouseX = event.getX();
+            lastMouseY = event.getY();
+        });
+        canvas.setOnScroll(event -> {
+            camera.zoom(event.getDeltaY());
+            event.consume();
+        });
     }
 
     @FXML
