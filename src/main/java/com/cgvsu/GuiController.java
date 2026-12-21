@@ -8,6 +8,14 @@ import javafx.animation.Timeline;
 import javafx.event.ActionEvent;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.GridPane;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.TextField;
+import javafx.geometry.Insets;
 import javafx.stage.Stage;
 import javafx.stage.FileChooser;
 import javafx.util.Duration;
@@ -16,50 +24,40 @@ import java.nio.file.Path;
 import java.io.IOException;
 import java.io.File;
 import com.cgvsu.math.Vector3f;
-
 import com.cgvsu.model.Model;
 import com.cgvsu.objreader.ObjReader;
 import com.cgvsu.render_engine.Camera;
 
 public class GuiController {
-
     final private float TRANSLATION = 0.5F;
-
     @FXML
     AnchorPane anchorPane;
-
     @FXML
     private Canvas canvas;
-
+    @FXML
+    private MenuItem transformMenuItem;
     private Model mesh = null;
-
     private Camera camera = new Camera(
-            new Vector3f(0, 00, 100),
+            new Vector3f(0, 0, 100),
             new Vector3f(0, 0, 0),
             1.0F, 1, 0.01F, 100);
-
     private Timeline timeline;
 
     @FXML
     private void initialize() {
         anchorPane.prefWidthProperty().addListener((ov, oldValue, newValue) -> canvas.setWidth(newValue.doubleValue()));
         anchorPane.prefHeightProperty().addListener((ov, oldValue, newValue) -> canvas.setHeight(newValue.doubleValue()));
-
         timeline = new Timeline();
         timeline.setCycleCount(Animation.INDEFINITE);
-
         KeyFrame frame = new KeyFrame(Duration.millis(15), event -> {
             double width = canvas.getWidth();
             double height = canvas.getHeight();
-
             canvas.getGraphicsContext2D().clearRect(0, 0, width, height);
             camera.setAspectRatio((float) (width / height));
-
             if (mesh != null) {
                 RenderEngine.render(canvas.getGraphicsContext2D(), camera, mesh, (int) width, (int) height);
             }
         });
-
         timeline.getKeyFrames().add(frame);
         timeline.play();
     }
@@ -69,21 +67,87 @@ public class GuiController {
         FileChooser fileChooser = new FileChooser();
         fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Model (*.obj)", "*.obj"));
         fileChooser.setTitle("Load Model");
-
         File file = fileChooser.showOpenDialog((Stage) canvas.getScene().getWindow());
         if (file == null) {
             return;
         }
-
         Path fileName = Path.of(file.getAbsolutePath());
-
         try {
             String fileContent = Files.readString(fileName);
             mesh = ObjReader.read(fileContent);
-            // todo: обработка ошибок
+            transformMenuItem.setDisable(false);
         } catch (IOException exception) {
-
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+            alert.setContentText("Failed to load model");
+            alert.showAndWait();
         }
+    }
+
+    @FXML
+    private void onTransformModelClick() {
+        if (mesh == null) {
+            return;
+        }
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Model transformation");
+        dialog.initOwner(canvas.getScene().getWindow());
+        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+        GridPane grid = new GridPane();
+        grid.setHgap(10);
+        grid.setVgap(10);
+        grid.setPadding(new Insets(15));
+        grid.add(new Label("X"), 1, 0);
+        grid.add(new Label("Y"), 2, 0);
+        grid.add(new Label("Z"), 3, 0);
+        TextField[] scaleFields = createFields(grid, "Scale", mesh.scale, 1);
+        TextField[] rotationFields = createFields(grid, "Rotation (°)", mesh.rotation, 2);
+        TextField[] translationFields = createFields(grid, "Translation", mesh.translation, 3);
+        dialog.getDialogPane().setContent(grid);
+        dialog.getDialogPane().lookupButton(ButtonType.OK).addEventFilter(ActionEvent.ACTION, event -> {
+            try {
+                Vector3f scale = readVector(scaleFields);
+                Vector3f rotation = readVector(rotationFields);
+                Vector3f translation = readVector(translationFields);
+                mesh.scale = scale;
+                mesh.rotation = rotation;
+                mesh.translation = translation;
+            } catch (NumberFormatException exception) {
+                event.consume();
+                Alert alert = new Alert(Alert.AlertType.ERROR);
+                alert.initOwner(dialog.getDialogPane().getScene().getWindow());
+                alert.setContentText("Enter valid numbers");
+                alert.showAndWait();
+            }
+        });
+        dialog.showAndWait();
+    }
+
+    private TextField[] createFields(GridPane grid, String name, Vector3f vector, int row) {
+        TextField[] fields = new TextField[3];
+        float[] values = {vector.x, vector.y, vector.z};
+        grid.add(new Label(name), 0, row);
+        for (int i = 0; i < 3; i++) {
+            fields[i] = new TextField(Float.toString(values[i]));
+            fields[i].setPrefWidth(80);
+            grid.add(fields[i], i + 1, row);
+        }
+        return fields;
+    }
+
+    private Vector3f readVector(TextField[] fields) {
+        return new Vector3f(
+                parseValue(fields[0].getText()),
+                parseValue(fields[1].getText()),
+                parseValue(fields[2].getText())
+        );
+    }
+
+    private float parseValue(String text) {
+        float value = Float.parseFloat(text.trim().replace(',', '.'));
+        if (!Float.isFinite(value)) {
+            throw new NumberFormatException();
+        }
+        return value;
     }
 
     @FXML
