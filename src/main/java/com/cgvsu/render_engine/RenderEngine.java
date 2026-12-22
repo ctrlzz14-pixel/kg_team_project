@@ -18,11 +18,13 @@ public class RenderEngine {
 
     private static class ScreenVertex {
         final float x, y, z;
+        final Vector3f worldNormal;
 
-        ScreenVertex(float x, float y, float z) {
+        ScreenVertex(float x, float y, float z, Vector3f worldNormal) {
             this.x = x;
             this.y = y;
             this.z = z;
+            this.worldNormal = worldNormal;
         }
     }
 
@@ -43,19 +45,23 @@ public class RenderEngine {
         Matrix4f modelMatrix = rotateScaleTranslate(mesh.rotation, mesh.scale, mesh.translation);
         Matrix4f viewMatrix = camera.getViewMatrix();
         Matrix4f projectionMatrix = camera.getProjectionMatrix();
-        Matrix4f modelViewProjectionMatrix = projectionMatrix
-                .multiply(viewMatrix)
-                .multiply(modelMatrix);
+        Matrix4f modelViewProjectionMatrix = projectionMatrix.multiply(viewMatrix).multiply(modelMatrix);
+        Matrix4f rotationMatrix = rotateScaleTranslate(mesh.rotation, new Vector3f(1, 1, 1), new Vector3f(0, 0, 0));
+        Vector3f lightDir = camera.getPosition().subtract(camera.getTarget()).normalize();
+
 
         PixelWriter pixelWriter = graphicsContext.getPixelWriter();
         Color baseColor = Color.LIGHTGRAY;
 
         for (Polygon polygon : mesh.polygons) {
             ArrayList<Integer> vIndices = polygon.getVertexIndices();
+            ArrayList<Integer> nIndices = polygon.getNormalIndices();
             int nVertices = vIndices.size();
             if (nVertices < 3) {
                 continue;
             }
+
+            Vector3f faceNormal = computeWorldFaceNormal(mesh, vIndices, rotationMatrix);
 
             ScreenVertex[] screenVertices = new ScreenVertex[nVertices];
             boolean clipped = false;
@@ -76,7 +82,24 @@ public class RenderEngine {
                 float screenY = -clipPos.y * invW * height + height / 2.0f;
                 float screenZ = clipPos.z * invW;
 
-                screenVertices[i] = new ScreenVertex(screenX, screenY, screenZ);
+                Vector3f worldNormal = faceNormal;
+                if (!nIndices.isEmpty() && i < nIndices.size() && nIndices.get(i) < mesh.normals.size()) {
+                    Vector3f localNormal = mesh.normals.get(nIndices.get(i));
+                    float sx = mesh.scale.x != 0 ? mesh.scale.x : 1.0f;
+                    float sy = mesh.scale.y != 0 ? mesh.scale.y : 1.0f;
+                    float sz = mesh.scale.z != 0 ? mesh.scale.z : 1.0f;
+
+                    Vector4f transformedN = rotationMatrix.multiply(
+                            new Vector4f(localNormal.x / sx, localNormal.y / sy, localNormal.z / sz, 0.0f)
+                    );
+                    Vector3f n3 = new Vector3f(transformedN.x, transformedN.y, transformedN.z);
+                    if (n3.length() > 1e-6f) {
+                        worldNormal = n3.normalize();
+                    }
+                }
+
+
+                screenVertices[i] = new ScreenVertex(screenX, screenY, screenZ, worldNormal);
             }
 
             if (clipped) {
@@ -84,7 +107,7 @@ public class RenderEngine {
             }
 
             for (int i = 1; i < nVertices - 1; i++) {
-                rasterizeTriangle(screenVertices[0], screenVertices[i], screenVertices[i + 1], width, height, zBuffer, pixelWriter, baseColor);
+                rasterizeTriangle(screenVertices[0], screenVertices[i], screenVertices[i + 1], width, height, zBuffer, pixelWriter, lightDir, baseColor);
             }
         }
     }
@@ -97,6 +120,7 @@ public class RenderEngine {
             int height,
             float[] zBuffer,
             PixelWriter pixelWriter,
+            Vector3f lightDir,
             Color color) {
 
         int minX = Math.max(0, (int) Math.floor(Math.min(v0.x, Math.min(v1.x, v2.x))));
@@ -128,14 +152,56 @@ public class RenderEngine {
                     int idx = y * width + x;
                     if (z < zBuffer[idx]) {
                         zBuffer[idx] = z;
-                        pixelWriter.setColor(x, y, color);
+
+                        float nx = w0 * v0.worldNormal.x + w1 * v1.worldNormal.x + w2 * v2.worldNormal.x;
+                        float ny = w0 * v0.worldNormal.y + w1 * v1.worldNormal.y + w2 * v2.worldNormal.y;
+                        float nz = w0 * v0.worldNormal.z + w1 * v1.worldNormal.z + w2 * v2.worldNormal.z;
+                        Vector3f normal = new Vector3f(nx, ny, nz).normalize();
+
+                        float diffuse = Math.max(0.0f, normal.dot(lightDir));
+                        float ambient = 0.25f;
+                        float intensity = Math.min(1.0f, ambient + (1.0f - ambient) * diffuse);
+
+                        Color litColor = Color.color(
+                                color.getRed() * intensity,
+                                color.getGreen() * intensity,
+                                color.getBlue() * intensity,
+                                color.getOpacity()
+                        );
+
+                        pixelWriter.setColor(x, y, litColor);
                     }
                 }
             }
         }
     }
 
+
     private static float edgeFunction(float ax, float ay, float bx, float by, float cx, float cy) {
         return (cx - ax) * (by - ay) - (cy - ay) * (bx - ax);
     }
+
+    private static Vector3f computeWorldFaceNormal(Model mesh, ArrayList<Integer> vIndices, Matrix4f rotationMatrix) {
+        Vector3f v0 = mesh.vertices.get(vIndices.get(0));
+        Vector3f v1 = mesh.vertices.get(vIndices.get(1));
+        Vector3f v2 = mesh.vertices.get(vIndices.get(2));
+
+        Vector3f edge1 = new Vector3f(
+                (v1.x - v0.x) * mesh.scale.x,
+                (v1.y - v0.y) * mesh.scale.y,
+                (v1.z - v0.z) * mesh.scale.z
+        );
+        Vector3f edge2 = new Vector3f(
+                (v2.x - v0.x) * mesh.scale.x,
+                (v2.y - v0.y) * mesh.scale.y,
+                (v2.z - v0.z) * mesh.scale.z
+        );
+        Vector3f localNormal = edge1.cross(edge2);
+
+        Vector4f transformed = rotationMatrix.multiply(new Vector4f(localNormal.x, localNormal.y, localNormal.z, 0.0f));
+        Vector3f worldNormal = new Vector3f(transformed.x, transformed.y, transformed.z);
+        return worldNormal.length() > 1e-6f ? worldNormal.normalize() : new Vector3f(0, 1, 0);
+    }
+
+
 }
