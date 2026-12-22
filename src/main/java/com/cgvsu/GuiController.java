@@ -27,6 +27,8 @@ import com.cgvsu.math.Vector3f;
 import com.cgvsu.model.Model;
 import com.cgvsu.objreader.ObjReader;
 import com.cgvsu.render_engine.Camera;
+import com.cgvsu.objwriter.ObjWriter;
+import com.cgvsu.render_engine.ModelTransform;
 
 public class GuiController {
     final private float TRANSLATION = 0.5F;
@@ -107,6 +109,47 @@ public class GuiController {
         } catch (IOException exception) {
             Alert alert = new Alert(Alert.AlertType.ERROR);
             alert.setContentText("Failed to load model");
+            alert.showAndWait();
+        }
+    }
+
+    @FXML
+    private void onSaveModelMenuItemClick() {
+        if (mesh == null) {
+            Alert alert = new Alert(Alert.AlertType.WARNING);
+            alert.setTitle("Сохранение модели");
+            alert.setHeaderText(null);
+            alert.setContentText("Сначала загрузите модель.");
+            alert.showAndWait();
+            return;
+        }
+        ButtonType original = new ButtonType("Исходная модель");
+        ButtonType transformed = new ButtonType("С преобразованиями");
+        Alert dialog = new Alert(Alert.AlertType.CONFIRMATION);
+        dialog.setTitle("Сохранение модели");
+        dialog.setHeaderText("Как сохранить модель?");
+        dialog.getButtonTypes().setAll(original, transformed, ButtonType.CANCEL);
+        ButtonType result = dialog.showAndWait().orElse(ButtonType.CANCEL);
+        if (result == ButtonType.CANCEL) {
+            return;
+        }
+        FileChooser fileChooser = new FileChooser();
+        fileChooser.setTitle("Сохранить модель");
+        fileChooser.setInitialFileName("model.obj");
+        fileChooser.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter("OBJ-файлы (*.obj)", "*.obj"));
+        File file = fileChooser.showSaveDialog(canvas.getScene().getWindow());
+        if (file == null) {
+            return;
+        }
+        try {
+            Model modelToSave = ModelTransform.prepareForSave(mesh, result == transformed);
+            ObjWriter.write(modelToSave, file.toPath());
+        } catch (IOException | IllegalArgumentException exception) {
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+            alert.setTitle("Ошибка сохранения");
+            alert.setHeaderText("Не удалось сохранить модель");
+            alert.setContentText(exception.getMessage());
             alert.showAndWait();
         }
     }
