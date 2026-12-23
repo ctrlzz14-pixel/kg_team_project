@@ -1,0 +1,24 @@
+.root {
+    -fx-base: #2b3138;
+    -fx-background: #22272e;
+    -fx-control-inner-background: #1b1f24;
+    -fx-accent: #3d7dca;
+    -fx-focus-color: #5b9be6;
+    -fx-font-size: 13px;
+}
+
+.side-panel {
+    -fx-background-color: #22272e;
+    -fx-border-color: #3a424c;
+    -fx-border-width: 0 0 0 1;
+}
+
+.panel-title {
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+}
+
+.status-bar {
+    -fx-background-color: #2b3138;
+    -fx-padding: 4 10 4 10;
+}
