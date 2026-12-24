@@ -2,65 +2,58 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.canvas.Canvas?>
 <?import javafx.scene.control.*?>
-<?import javafx.scene.input.KeyCodeCombination?>
 <?import javafx.scene.layout.*?>
 
-<BorderPane fx:id="root" xmlns:fx="http://javafx.com/fxml" fx:controller="com.cgvsu.GuiController">
+<BorderPane fx:id="root"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.cgvsu.GuiController">
+
     <top>
         <MenuBar>
             <Menu text="Файл">
-                <MenuItem text="Открыть модели…" onAction="#onOpenModelMenuItemClick">
-                    <accelerator>
-                        <KeyCodeCombination code="O" control="UP" shortcut="DOWN" shift="UP" alt="UP" meta="UP"/>
-                    </accelerator>
-                </MenuItem>
-                <MenuItem text="Сохранить модель…" onAction="#onSaveModelClick">
-                    <accelerator>
-                        <KeyCodeCombination code="S" control="UP" shortcut="DOWN" shift="UP" alt="UP" meta="UP"/>
-                    </accelerator>
-                </MenuItem>
-                <MenuItem text="Убрать со сцены" onAction="#onRemoveModelClick"/>
+                <MenuItem text="Открыть модели…"
+                          onAction="#onOpenModelMenuItemClick"
+                          accelerator="Shortcut+O"/>
+                <MenuItem text="Сохранить модель…"
+                          onAction="#onSaveModelClick"
+                          accelerator="Shortcut+S"/>
+                <MenuItem text="Убрать со сцены"
+                          onAction="#onRemoveModelClick"/>
             </Menu>
+
             <Menu text="Модель">
-                <MenuItem text="Трансформации…" onAction="#onTransformModelClick">
-                    <accelerator>
-                        <KeyCodeCombination code="T" control="UP" shortcut="DOWN" shift="UP" alt="UP" meta="UP"/>
-                    </accelerator>
-                </MenuItem>
-                <MenuItem text="Удалить выделенное" onAction="#onDeleteSelectedClick">
-                    <accelerator>
-                        <KeyCodeCombination code="DELETE" control="UP" shortcut="UP" shift="UP" alt="UP" meta="UP"/>
-                    </accelerator>
-                </MenuItem>
-                <MenuItem text="Удалить по номерам…" onAction="#onDeleteByNumberClick"/>
-                <MenuItem text="Снять выделение" onAction="#onClearSelectionClick">
-                    <accelerator>
-                        <KeyCodeCombination code="ESCAPE" control="UP" shortcut="UP" shift="UP" alt="UP" meta="UP"/>
-                    </accelerator>
-                </MenuItem>
+                <MenuItem text="Трансформации…"
+                          onAction="#onTransformModelClick"
+                          accelerator="T"/>
+                <MenuItem text="Удалить выделенное"
+                          onAction="#onDeleteSelectedClick"
+                          accelerator="DELETE"/>
+                <MenuItem text="Удалить по номерам…"
+                          onAction="#onDeleteByNumberClick"/>
+                <MenuItem text="Снять выделение"
+                          onAction="#onClearSelectionClick"
+                          accelerator="ESCAPE"/>
             </Menu>
+
             <Menu text="Камера">
-                <MenuItem text="Вперёд" onAction="#handleCameraForward">
-                    <accelerator><KeyCodeCombination code="UP"/></accelerator>
-                </MenuItem>
-                <MenuItem text="Назад" onAction="#handleCameraBackward">
-                    <accelerator><KeyCodeCombination code="DOWN"/></accelerator>
-                </MenuItem>
-                <MenuItem text="Влево" onAction="#handleCameraLeft">
-                    <accelerator><KeyCodeCombination code="LEFT"/></accelerator>
-                </MenuItem>
-                <MenuItem text="Вправо" onAction="#handleCameraRight">
-                    <accelerator><KeyCodeCombination code="RIGHT"/></accelerator>
-                </MenuItem>
-                <MenuItem text="Вверх" onAction="#handleCameraUp">
-                    <accelerator><KeyCodeCombination code="W"/></accelerator>
-                </MenuItem>
-                <MenuItem text="Вниз" onAction="#handleCameraDown">
-                    <accelerator><KeyCodeCombination code="S"/></accelerator>
-                </MenuItem>
+                <MenuItem text="Вперёд" onAction="#handleCameraForward"
+                          accelerator="UP"/>
+                <MenuItem text="Назад" onAction="#handleCameraBackward"
+                          accelerator="DOWN"/>
+                <MenuItem text="Влево" onAction="#handleCameraLeft"
+                          accelerator="LEFT"/>
+                <MenuItem text="Вправо" onAction="#handleCameraRight"
+                          accelerator="RIGHT"/>
+                <MenuItem text="Вверх" onAction="#handleCameraUp"
+                          accelerator="W"/>
+                <MenuItem text="Вниз" onAction="#handleCameraDown"
+                          accelerator="S"/>
             </Menu>
+
             <Menu text="Вид">
-                <CheckMenuItem fx:id="darkThemeMenuItem" text="Тёмная тема" onAction="#onThemeChanged"/>
+                <CheckMenuItem fx:id="darkThemeMenuItem"
+                               text="Тёмная тема"
+                               onAction="#onThemeChanged"/>
             </Menu>
         </MenuBar>
     </top>
@@ -76,21 +69,40 @@
             <padding>
                 <Insets top="12" right="12" bottom="12" left="12"/>
             </padding>
+
             <Label text="Модели на сцене" styleClass="panel-title"/>
             <ListView fx:id="modelList" VBox.vgrow="ALWAYS"/>
             <Label text="Ctrl или Shift выбирают несколько" wrapText="true"/>
-            <Button text="Открыть модели…" onAction="#onOpenModelMenuItemClick" maxWidth="Infinity"/>
-            <Button text="Трансформации…" onAction="#onTransformModelClick" maxWidth="Infinity"/>
+
+            <Button text="Открыть модели…"
+                    onAction="#onOpenModelMenuItemClick"
+                    maxWidth="Infinity"/>
+            <Button text="Трансформации…"
+                    onAction="#onTransformModelClick"
+                    maxWidth="Infinity"/>
+
             <Separator/>
-            <Label text="Что выбирает щелчок мыши" styleClass="panel-title"/>
+
+            <Label text="Что выбирает щелчок мыши"
+                   styleClass="panel-title"/>
             <ChoiceBox fx:id="modeChoice" maxWidth="Infinity"/>
-            <CheckBox fx:id="freeVerticesCheck" text="Убирать лишние вершины" selected="true"/>
-            <Button text="Удалить выделенное" onAction="#onDeleteSelectedClick" maxWidth="Infinity"/>
-            <Button text="Удалить по номерам…" onAction="#onDeleteByNumberClick" maxWidth="Infinity"/>
+            <CheckBox fx:id="freeVerticesCheck"
+                      text="Убирать лишние вершины"
+                      selected="true"/>
+
+            <Button text="Удалить выделенное"
+                    onAction="#onDeleteSelectedClick"
+                    maxWidth="Infinity"/>
+            <Button text="Удалить по номерам…"
+                    onAction="#onDeleteByNumberClick"
+                    maxWidth="Infinity"/>
         </VBox>
     </right>
 
     <bottom>
-        <Label fx:id="statusLabel" styleClass="status-bar" maxWidth="Infinity"/>
+        <Label fx:id="statusLabel"
+               styleClass="status-bar"
+               maxWidth="Infinity"/>
     </bottom>
+
 </BorderPane>

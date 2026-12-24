@@ -23,8 +23,14 @@ public enum Theme {
     }
 
     public String stylesheetUrl() {
-        return Theme.class.getResource(
-                "/com/cgvsu/fxml/css/" + stylesheet
-        ).toExternalForm();
+        var resource = Theme.class.getResource("/com/cgvsu/css/" + stylesheet);
+
+        if (resource == null) {
+            throw new IllegalStateException(
+                    "Не найден файл темы: /com/cgvsu/css/" + stylesheet
+            );
+        }
+
+        return resource.toExternalForm();
     }
 }
