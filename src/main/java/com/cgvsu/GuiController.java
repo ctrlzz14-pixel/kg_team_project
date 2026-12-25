@@ -42,7 +42,7 @@ public class GuiController {
     private Camera camera = new Camera(
             new Vector3f(0, 0, 100),
             new Vector3f(0, 0, 0),
-            1.0F, 1, 0.01F, 100);
+            1.0F, 1, 0.01F, 10000.0F);
     private Timeline timeline;
     private double lastMouseX;
     private double lastMouseY;
