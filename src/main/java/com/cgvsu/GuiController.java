@@ -1,5 +1,6 @@
 package com.cgvsu;
 
+import com.cgvsu.render_engine.NormalCalculator;
 import com.cgvsu.render_engine.RenderEngine;
 import javafx.fxml.FXML;
 import javafx.animation.Animation;
@@ -120,6 +121,7 @@ public class GuiController {
         try {
             String fileContent = Files.readString(fileName);
             mesh = ObjReader.read(fileContent);
+            NormalCalculator.recalculateNormals(mesh);
             transformMenuItem.setDisable(false);
         } catch (IOException exception) {
             Alert alert = new Alert(Alert.AlertType.ERROR);
