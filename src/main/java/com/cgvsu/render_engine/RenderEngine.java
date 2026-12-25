@@ -10,13 +10,15 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.PixelReader;
+import javafx.scene.paint.Color;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 
 import static com.cgvsu.render_engine.GraphicConveyor.*;
 
 public class RenderEngine {
+
+    private static final Color DEFAULT_MODEL_COLOR = Color.rgb(211, 211, 211);
 
     private static class ScreenVertex {
         final float x, y, z;
@@ -34,13 +36,31 @@ public class RenderEngine {
         }
     }
 
+    public static RenderContext beginFrame(int width, int height) {
+        if (width <= 0 || height <= 0) {
+            return null;
+        }
+        return new RenderContext(width, height);
+    }
+
+    public static void endFrame(GraphicsContext graphicsContext, RenderContext context) {
+        if (context == null || context.width <= 0 || context.height <= 0) {
+            return;
+        }
+        graphicsContext.getPixelWriter().setPixels(
+                0, 0, context.width, context.height,
+                PixelFormat.getIntArgbInstance(),
+                context.colorBuffer, 0, context.width
+        );
+    }
+
     public static void render(
             final GraphicsContext graphicsContext,
             final Camera camera,
             final Model mesh,
             final int width,
             final int height) {
-        render(graphicsContext, camera, mesh, width, height, true, false, true, null);
+        render(graphicsContext, camera, mesh, width, height, true, false, true, null, DEFAULT_MODEL_COLOR);
     }
 
     public static void render(
@@ -53,14 +73,51 @@ public class RenderEngine {
             final boolean useTexture,
             final boolean useLighting,
             final Image texture) {
+        render(graphicsContext, camera, mesh, width, height, drawWireframe, useTexture, useLighting, texture, DEFAULT_MODEL_COLOR);
+    }
 
-        if (width <= 0 || height <= 0 || mesh == null || mesh.polygons.isEmpty()) {
+    public static void render(
+            final GraphicsContext graphicsContext,
+            final Camera camera,
+            final Model mesh,
+            final int width,
+            final int height,
+            final boolean drawWireframe,
+            final boolean useTexture,
+            final boolean useLighting,
+            final Image texture,
+            final Color baseColor) {
+        RenderContext context = beginFrame(width, height);
+        if (context == null) {
+            return;
+        }
+        renderModel(context, camera, mesh, drawWireframe, useTexture, useLighting, texture, baseColor);
+        endFrame(graphicsContext, context);
+    }
+
+    public static void renderModel(
+            final RenderContext context,
+            final Camera camera,
+            final Model mesh,
+            final boolean drawWireframe,
+            final boolean useTexture,
+            final boolean useLighting,
+            final Image texture,
+            final Color baseColor) {
+
+        if (context == null || context.width <= 0 || context.height <= 0 || mesh == null || mesh.polygons.isEmpty()) {
             return;
         }
 
-        float[] zBuffer = new float[width * height];
-        Arrays.fill(zBuffer, Float.POSITIVE_INFINITY);
-        int[] colorBuffer = new int[width * height];
+        int width = context.width;
+        int height = context.height;
+        float[] zBuffer = context.zBuffer;
+        int[] colorBuffer = context.colorBuffer;
+
+        Color effectiveColor = baseColor != null ? baseColor : DEFAULT_MODEL_COLOR;
+        int defaultR = (int) Math.round(effectiveColor.getRed() * 255);
+        int defaultG = (int) Math.round(effectiveColor.getGreen() * 255);
+        int defaultB = (int) Math.round(effectiveColor.getBlue() * 255);
 
         Matrix4f modelMatrix = rotateScaleTranslate(mesh.rotation, mesh.scale, mesh.translation);
         Matrix4f viewMatrix = camera.getViewMatrix();
@@ -150,7 +207,10 @@ public class RenderEngine {
                             texWidth,
                             texHeight,
                             lightDir,
-                            useLighting
+                            useLighting,
+                            defaultR,
+                            defaultG,
+                            defaultB
                     );
                 }
             }
@@ -163,12 +223,6 @@ public class RenderEngine {
                 }
             }
         }
-
-        graphicsContext.getPixelWriter().setPixels(
-                0, 0, width, height,
-                PixelFormat.getIntArgbInstance(),
-                colorBuffer, 0, width
-        );
     }
 
     private static Vector3f computeWorldFaceNormal(Model mesh, ArrayList<Integer> vIndices, Matrix4f rotationMatrix) {
@@ -205,42 +259,37 @@ public class RenderEngine {
             int texWidth,
             int texHeight,
             Vector3f lightDir,
-            boolean useLighting) {
-
+            boolean useLighting,
+            int defaultR,
+            int defaultG,
+            int defaultB) {
         int minX = Math.max(0, (int) Math.floor(Math.min(v0.x, Math.min(v1.x, v2.x))));
         int maxX = Math.min(width - 1, (int) Math.ceil(Math.max(v0.x, Math.max(v1.x, v2.x))));
         int minY = Math.max(0, (int) Math.floor(Math.min(v0.y, Math.min(v1.y, v2.y))));
         int maxY = Math.min(height - 1, (int) Math.ceil(Math.max(v0.y, Math.max(v1.y, v2.y))));
-
         float area = edgeFunction(v0.x, v0.y, v1.x, v1.y, v2.x, v2.y);
         if (Math.abs(area) < 1e-5f) {
             return;
         }
         float invArea = 1.0f / area;
-
         for (int y = minY; y <= maxY; y++) {
             for (int x = minX; x <= maxX; x++) {
                 float px = x + 0.5f;
                 float py = y + 0.5f;
-
                 float w0 = edgeFunction(v1.x, v1.y, v2.x, v2.y, px, py) * invArea;
                 float w1 = edgeFunction(v2.x, v2.y, v0.x, v0.y, px, py) * invArea;
                 float w2 = edgeFunction(v0.x, v0.y, v1.x, v1.y, px, py) * invArea;
-
                 if (w0 >= 0 && w1 >= 0 && w2 >= 0) {
                     float z = w0 * v0.z + w1 * v1.z + w2 * v2.z;
                     if (z < -1.0f || z > 1.0f) {
                         continue;
                     }
-
                     int idx = y * width + x;
                     if (z < zBuffer[idx]) {
                         zBuffer[idx] = z;
-
-                        int baseR = 211;
-                        int baseG = 211;
-                        int baseB = 211;
-
+                        int baseR = defaultR;
+                        int baseG = defaultG;
+                        int baseB = defaultB;
                         if (pixelReader != null) {
                             float invW = w0 * v0.invW + w1 * v1.invW + w2 * v2.invW;
                             float u = (w0 * v0.texCoord.x * v0.invW + w1 * v1.texCoord.x * v1.invW + w2 * v2.texCoord.x * v2.invW) / invW;
