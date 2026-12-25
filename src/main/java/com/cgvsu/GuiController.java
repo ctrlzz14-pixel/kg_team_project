@@ -29,6 +29,9 @@ import com.cgvsu.objreader.ObjReader;
 import com.cgvsu.render_engine.Camera;
 import com.cgvsu.objwriter.ObjWriter;
 import com.cgvsu.render_engine.ModelTransform;
+import javafx.scene.control.CheckMenuItem;
+import javafx.scene.image.Image;
+
 
 public class GuiController {
     final private float TRANSLATION = 0.5F;
@@ -38,6 +41,14 @@ public class GuiController {
     private Canvas canvas;
     @FXML
     private MenuItem transformMenuItem;
+    @FXML
+    private CheckMenuItem wireframeCheckBox;
+    @FXML
+    private CheckMenuItem textureCheckBox;
+    @FXML
+    private CheckMenuItem lightingCheckBox;
+
+    private Image currentTexture = null;
     private Model mesh = null;
     private Camera camera = new Camera(
             new Vector3f(0, 0, 100),
@@ -63,7 +74,11 @@ public class GuiController {
             canvas.getGraphicsContext2D().clearRect(0, 0, width, height);
             camera.setAspectRatio((float) (width / height));
             if (mesh != null) {
-                RenderEngine.render(canvas.getGraphicsContext2D(), camera, mesh, (int) width, (int) height);
+                boolean drawWireframe = wireframeCheckBox == null || wireframeCheckBox.isSelected();
+                boolean useTexture = textureCheckBox != null && textureCheckBox.isSelected();
+                boolean useLighting = lightingCheckBox == null || lightingCheckBox.isSelected();
+
+                RenderEngine.render(canvas.getGraphicsContext2D(), camera, mesh, (int) width, (int) height, drawWireframe, useTexture, useLighting, currentTexture);
             }
         });
         timeline.getKeyFrames().add(frame);
@@ -112,6 +127,29 @@ public class GuiController {
             alert.showAndWait();
         }
     }
+
+    @FXML
+    private void onLoadTextureMenuItemClick() {
+        FileChooser fileChooser = new FileChooser();
+        fileChooser.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter("Images (*.png, *.jpg, *.jpeg)", "*.png", "*.jpg", "*.jpeg")
+        );
+        fileChooser.setTitle("Load Texture");
+        File file = fileChooser.showOpenDialog(canvas.getScene().getWindow());
+        if (file == null) {
+            return;
+        }
+        currentTexture = new Image(file.toURI().toString());
+        if (textureCheckBox != null) {
+            textureCheckBox.setSelected(true);
+        }
+    }
+
+    @FXML
+    private void onClearTextureMenuItemClick() {
+        currentTexture = null;
+    }
+
 
     @FXML
     private void onSaveModelMenuItemClick() {

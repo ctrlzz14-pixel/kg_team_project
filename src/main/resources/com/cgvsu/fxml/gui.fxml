@@ -6,6 +6,8 @@
 <?import javafx.scene.input.KeyCodeCombination?>
 <?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.canvas.Canvas?>
+<?import javafx.scene.control.CheckMenuItem?>
+<?import javafx.scene.control.SeparatorMenuItem?>
 
 <AnchorPane fx:id="anchorPane" xmlns:fx="http://javafx.com/fxml" fx:controller="com.cgvsu.GuiController">
     <MenuBar>
@@ -57,6 +59,14 @@
                 </accelerator>
             </MenuItem>
         </Menu>
+        <Menu mnemonicParsing="false" text="Render">
+            <MenuItem mnemonicParsing="false" onAction="#onLoadTextureMenuItemClick" text="Load Texture..."/>
+            <MenuItem mnemonicParsing="false" onAction="#onClearTextureMenuItemClick" text="Clear Texture"/>
+            <SeparatorMenuItem/>
+            <CheckMenuItem fx:id="wireframeCheckBox" text="Draw Wireframe" selected="true"/>
+            <CheckMenuItem fx:id="textureCheckBox" text="Use Texture" selected="true"/>
+            <CheckMenuItem fx:id="lightingCheckBox" text="Use Lighting" selected="true"/>
+        </Menu>
     </MenuBar>
-    <Canvas fx:id="canvas" width="1600" height="870" AnchorPane.topAnchor="30.0"/>
+    <Canvas fx:id="canvas" width="1600" height="870" AnchorPane.topAnchor="40.0"/>
 </AnchorPane>
