@@ -1,7 +1,6 @@
 package com.cgvsu;
 
-import com.cgvsu.render_engine.NormalCalculator;
-import com.cgvsu.render_engine.RenderEngine;
+import com.cgvsu.render_engine.*;
 import javafx.fxml.FXML;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
@@ -27,9 +26,7 @@ import java.io.File;
 import com.cgvsu.math.Vector3f;
 import com.cgvsu.model.Model;
 import com.cgvsu.objreader.ObjReader;
-import com.cgvsu.render_engine.Camera;
 import com.cgvsu.objwriter.ObjWriter;
-import com.cgvsu.render_engine.ModelTransform;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.image.Image;
 
@@ -51,10 +48,12 @@ public class GuiController {
 
     private Image currentTexture = null;
     private Model mesh = null;
-    private Camera camera = new Camera(
-            new Vector3f(0, 0, 100),
-            new Vector3f(0, 0, 0),
-            1.0F, 1, 0.01F, 100);
+    private final CameraManager cameraManager = new CameraManager(
+            new Camera(
+                    new Vector3f(0, 0, 100),
+                    new Vector3f(0, 0, 0),
+                    1.0F, 1, 0.01F, 10000)
+    );
     private Timeline timeline;
     private double lastMouseX;
     private double lastMouseY;
@@ -73,13 +72,13 @@ public class GuiController {
                 return;
             }
             canvas.getGraphicsContext2D().clearRect(0, 0, width, height);
-            camera.setAspectRatio((float) (width / height));
+            cameraManager.getActiveCamera().setAspectRatio((float) (width / height));
             if (mesh != null) {
                 boolean drawWireframe = wireframeCheckBox == null || wireframeCheckBox.isSelected();
                 boolean useTexture = textureCheckBox != null && textureCheckBox.isSelected();
                 boolean useLighting = lightingCheckBox == null || lightingCheckBox.isSelected();
 
-                RenderEngine.render(canvas.getGraphicsContext2D(), camera, mesh, (int) width, (int) height, drawWireframe, useTexture, useLighting, currentTexture);
+                RenderEngine.render(canvas.getGraphicsContext2D(), cameraManager.getActiveCamera(), mesh, (int) width, (int) height, drawWireframe, useTexture, useLighting, currentTexture);
             }
         });
         timeline.getKeyFrames().add(frame);
@@ -95,18 +94,40 @@ public class GuiController {
             double dx = event.getX() - lastMouseX;
             double dy = event.getY() - lastMouseY;
             if (event.isPrimaryButtonDown()) {
-                camera.rotate(dx, dy);
+                cameraManager.getActiveCamera().rotate(dx, dy);
             } else if (event.isSecondaryButtonDown()) {
-                camera.pan(dx, dy, canvas.getHeight());
+                cameraManager.getActiveCamera().pan(dx, dy, canvas.getHeight());
             }
             lastMouseX = event.getX();
             lastMouseY = event.getY();
         });
         canvas.setOnScroll(event -> {
-            camera.zoom(event.getDeltaY());
+            cameraManager.getActiveCamera().zoom(event.getDeltaY());
             event.consume();
         });
     }
+
+    @FXML
+    private void onAddCameraMenuItemClick() {
+        cameraManager.addCamera();
+    }
+
+    @FXML
+    private void onRemoveCameraMenuItemClick() {
+        if (!cameraManager.removeActiveCamera()) {
+            Alert alert = new Alert(Alert.AlertType.WARNING);
+            alert.setTitle("Камеры");
+            alert.setHeaderText(null);
+            alert.setContentText("Нельзя удалить единственную камеру.");
+            alert.showAndWait();
+        }
+    }
+
+    @FXML
+    private void onNextCameraMenuItemClick() {
+        cameraManager.nextCamera();
+    }
+
 
     @FXML
     private void onOpenModelMenuItemClick() {
@@ -121,6 +142,7 @@ public class GuiController {
         try {
             String fileContent = Files.readString(fileName);
             mesh = ObjReader.read(fileContent);
+            Triangulator.triangulate(mesh);
             NormalCalculator.recalculateNormals(mesh);
             transformMenuItem.setDisable(false);
         } catch (IOException exception) {
@@ -263,31 +285,31 @@ public class GuiController {
 
     @FXML
     public void handleCameraForward(ActionEvent actionEvent) {
-        camera.movePosition(new Vector3f(0, 0, -TRANSLATION));
+        cameraManager.getActiveCamera().movePosition(new Vector3f(0, 0, -TRANSLATION));
     }
 
     @FXML
     public void handleCameraBackward(ActionEvent actionEvent) {
-        camera.movePosition(new Vector3f(0, 0, TRANSLATION));
+        cameraManager.getActiveCamera().movePosition(new Vector3f(0, 0, TRANSLATION));
     }
 
     @FXML
     public void handleCameraLeft(ActionEvent actionEvent) {
-        camera.movePosition(new Vector3f(TRANSLATION, 0, 0));
+        cameraManager.getActiveCamera().movePosition(new Vector3f(TRANSLATION, 0, 0));
     }
 
     @FXML
     public void handleCameraRight(ActionEvent actionEvent) {
-        camera.movePosition(new Vector3f(-TRANSLATION, 0, 0));
+        cameraManager.getActiveCamera().movePosition(new Vector3f(-TRANSLATION, 0, 0));
     }
 
     @FXML
     public void handleCameraUp(ActionEvent actionEvent) {
-        camera.movePosition(new Vector3f(0, TRANSLATION, 0));
+        cameraManager.getActiveCamera().movePosition(new Vector3f(0, TRANSLATION, 0));
     }
 
     @FXML
     public void handleCameraDown(ActionEvent actionEvent) {
-        camera.movePosition(new Vector3f(0, -TRANSLATION, 0));
+        cameraManager.getActiveCamera().movePosition(new Vector3f(0, -TRANSLATION, 0));
     }
 }
