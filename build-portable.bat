@@ -1,5 +1,5 @@
 @echo off
-rem Сборка портативного приложения. Нужны JDK 17 или новее и Maven.
+rem
 call mvn clean package || goto :error
 if exist dist rmdir /s /q dist
 mkdir target\app

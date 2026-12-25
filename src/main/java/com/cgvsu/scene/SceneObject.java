@@ -1,6 +1,7 @@
 package com.cgvsu.scene;
 
 import com.cgvsu.model.Model;
+import javafx.scene.paint.Color;
 
 import java.util.Set;
 import java.util.TreeSet;
@@ -8,6 +9,7 @@ import java.util.TreeSet;
 public class SceneObject {
     private final String name;
     private final Model model;
+    private Color color;
     private final Set<Integer> selectedVertices = new TreeSet<>();
     private final Set<Integer> selectedPolygons = new TreeSet<>();
 
@@ -22,6 +24,14 @@ public class SceneObject {
 
     public Model getModel() {
         return model;
+    }
+
+    public Color getColor() {
+        return color;
+    }
+
+    public void setColor(Color color) {
+        this.color = color;
     }
 
     public Set<Integer> getSelectedVertices() {
@@ -42,4 +52,3 @@ public class SceneObject {
         return name;
     }
 }
-

@@ -29,6 +29,7 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.ChoiceDialog;
+import javafx.scene.control.ColorPicker;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
@@ -38,6 +39,7 @@ import javafx.scene.control.TextInputDialog;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Pane;
+import javafx.scene.paint.Color;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
 import javafx.util.Duration;
@@ -63,6 +65,7 @@ public class GuiController {
     @FXML private ListView<SceneObject> modelList;
     @FXML private ChoiceBox<String> modeChoice;
     @FXML private CheckBox freeVerticesCheck;
+    @FXML private ColorPicker modelColorPicker;
     @FXML private CheckMenuItem darkThemeMenuItem;
     @FXML private Label statusLabel;
 
@@ -99,6 +102,7 @@ public class GuiController {
                         scene.setActive(
                                 modelList.getSelectionModel().getSelectedItems()
                         );
+                        updateColorPicker();
                         updateStatus();
                     }
                 }
@@ -138,7 +142,9 @@ public class GuiController {
             boolean isActive = scene.getActive().contains(object);
 
             graphics.setStroke(
-                    isActive ? theme.activeWire : theme.inactiveWire
+                    object.getColor() != null
+                            ? object.getColor()
+                            : (isActive ? theme.activeWire : theme.inactiveWire)
             );
             graphics.setLineWidth(1);
 
@@ -386,6 +392,57 @@ public class GuiController {
                     "Не удалось сохранить",
                     "Нет доступа к выбранной папке или файлу."
             );
+        }
+    }
+
+    @FXML
+    private void onModelColorChanged() {
+        if (scene.getActive().isEmpty()) {
+            Dialogs.error(
+                    window(),
+                    "Модель не выбрана",
+                    "Сначала выберите одну или несколько моделей в списке."
+            );
+            modelColorPicker.setValue(Color.LIGHTGRAY);
+            return;
+        }
+
+        Color selectedColor = modelColorPicker.getValue();
+
+        for (SceneObject object : scene.getActive()) {
+            object.setColor(selectedColor);
+        }
+
+        updateStatus();
+    }
+
+    @FXML
+    private void onResetModelColorClick() {
+        if (scene.getActive().isEmpty()) {
+            Dialogs.error(
+                    window(),
+                    "Модель не выбрана",
+                    "Сначала выберите одну или несколько моделей в списке."
+            );
+            return;
+        }
+
+        for (SceneObject object : scene.getActive()) {
+            object.setColor(null);
+        }
+
+        modelColorPicker.setValue(Color.LIGHTGRAY);
+        updateStatus();
+    }
+
+    private void updateColorPicker() {
+        if (scene.getActive().size() == 1) {
+            Color color = scene.getActive().get(0).getColor();
+            modelColorPicker.setValue(
+                    color == null ? Color.LIGHTGRAY : color
+            );
+        } else {
+            modelColorPicker.setValue(Color.LIGHTGRAY);
         }
     }
 
@@ -642,6 +699,7 @@ public class GuiController {
 
         updatingList = false;
 
+        updateColorPicker();
         updateStatus();
     }
 

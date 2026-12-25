@@ -65,7 +65,10 @@
     </center>
 
     <right>
-        <VBox styleClass="side-panel" spacing="8" prefWidth="260">
+        <VBox styleClass="side-panel"
+              spacing="8"
+              prefWidth="280"
+              minWidth="280">
             <padding>
                 <Insets top="12" right="12" bottom="12" left="12"/>
             </padding>
@@ -79,6 +82,23 @@
                     maxWidth="Infinity"/>
             <Button text="Трансформации…"
                     onAction="#onTransformModelClick"
+                    maxWidth="Infinity"/>
+
+            <Separator/>
+
+            <Label text="Цвет выбранных моделей"
+                   styleClass="panel-title"/>
+
+            <ColorPicker fx:id="modelColorPicker"
+                         onAction="#onModelColorChanged"
+                         minWidth="0"
+                         prefWidth="250"
+                         maxWidth="Infinity"
+                         minHeight="40"
+                         prefHeight="40"/>
+
+            <Button text="Сбросить цвет"
+                    onAction="#onResetModelColorClick"
                     maxWidth="Infinity"/>
 
             <Separator/>
