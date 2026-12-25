@@ -81,6 +81,7 @@ public class GuiController {
     private double lastMouseX;
     private double lastMouseY;
     private boolean updatingList = false;
+    private File textureFile;
 
     @FXML
     private void initialize() {
@@ -795,5 +796,41 @@ public class GuiController {
 
     private Window window() {
         return root.getScene().getWindow();
+    }
+
+    @FXML
+    private void onLoadTextureClick() {
+        if (scene.getActive().isEmpty()) {
+            Dialogs.error(
+                    window(),
+                    "Модель не выбрана",
+                    "Сначала выберите модель в списке справа."
+            );
+            return;
+        }
+
+        FileChooser fileChooser = new FileChooser();
+        fileChooser.setTitle("Выбрать текстуру");
+
+        fileChooser.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter(
+                        "Изображения (*.png, *.jpg, *.jpeg)",
+                        "*.png",
+                        "*.jpg",
+                        "*.jpeg"
+                )
+        );
+
+        File file = fileChooser.showOpenDialog(window());
+
+        if (file == null) {
+            return;
+        }
+
+        textureFile = file;
+
+        statusLabel.setText(
+                "Выбрана текстура: " + textureFile.getName()
+        );
     }
 }

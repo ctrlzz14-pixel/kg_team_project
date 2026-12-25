@@ -80,6 +80,11 @@
             <Button text="Открыть модели…"
                     onAction="#onOpenModelMenuItemClick"
                     maxWidth="Infinity"/>
+
+            <Button text="Загрузить текстуру…"
+                    onAction="#onLoadTextureClick"
+                    maxWidth="Infinity"/>
+
             <Button text="Трансформации…"
                     onAction="#onTransformModelClick"
                     maxWidth="Infinity"/>
