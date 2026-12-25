@@ -59,6 +59,11 @@
                 </accelerator>
             </MenuItem>
         </Menu>
+        <Menu mnemonicParsing="false" text="Cameras">
+            <MenuItem mnemonicParsing="false" onAction="#onAddCameraMenuItemClick" text="Add Camera"/>
+            <MenuItem mnemonicParsing="false" onAction="#onNextCameraMenuItemClick" text="Next Camera"/>
+            <MenuItem mnemonicParsing="false" onAction="#onRemoveCameraMenuItemClick" text="Remove Current Camera"/>
+        </Menu>
         <Menu mnemonicParsing="false" text="Render">
             <MenuItem mnemonicParsing="false" onAction="#onLoadTextureMenuItemClick" text="Load Texture..."/>
             <MenuItem mnemonicParsing="false" onAction="#onClearTextureMenuItemClick" text="Clear Texture"/>
